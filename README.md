@@ -18,6 +18,13 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>.
 
+### On a phone
+
+- **Android:** press PLAY. The game goes full screen and turns sideways by itself.
+- **iPhone:** Safari has no full screen button for games. Tap Share, then **Add to Home Screen**, and open the game from its icon to play without the browser bars.
+
+You can hold the phone sideways or upright. If it is upright, the game is drawn turned so it still fills the screen.
+
 ## How to play
 
 1. Tap a raw tray to drop food in the kawali.
@@ -47,7 +54,7 @@ Fast service earns bigger tips, and serving in a row builds a combo. Burnt food,
 ## Game modes
 
 - **Levels:** 12 levels of 90 seconds each, on Easy, Normal or Hard. New food, sauces and events unlock over the first five. Get one star to open the next level.
-- **Endless:** no timer. It starts easy and gets harder every 30 seconds, and ends when five customers walk away.
+- **Endless:** every food, sauce and drink is unlocked, and there is no timer. It starts easy and gets harder every 30 seconds, and ends when five customers walk away.
 
 ![Level select](docs/levels.png)
 

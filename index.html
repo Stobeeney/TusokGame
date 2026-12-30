@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <title>Tusok-Tusok sa Kanto</title>
 <meta name="claude:search" content="A 2D pixel-art time-management cooking game about running a Filipino street food cart at golden hour. Fry fishball, chicken ball, kikiam and kwek-kwek, add sauces, pour sago't gulaman, and serve students, basketball players and neighbours before they lose patience. Similar to Cooking Fever, with 90-second shifts, school bell and basketball timeout rushes, twelve levels with easy, normal and hard modes, an endless mode that keeps getting harder, and an upgrade shop.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tusok-Tusok">
+<meta name="theme-color" content="#24121f">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#24121f;color:#ffe9c4;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;height:100dvh;touch-action:none;background:#24121f;color:#ffe9c4;overflow:hidden;overscroll-behavior:none}
 body{display:grid;place-content:center;justify-items:center;font:600 15px/1.4 system-ui,sans-serif;image-rendering:pixelated}
 canvas{display:block;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
-#turn{display:none;margin:18px 16px 0;padding:6px 12px;background:#160a14;text-align:center}
-@media (orientation:portrait) and (max-width:600px){#turn{display:block}}
+canvas.sideways{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}
+#inset{position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)}
 </style>
 </head>
 <body>
 <canvas id="game" width="480" height="270" tabindex="0" role="application" aria-label="Tusok-Tusok sa Kanto, a street food cooking game. Press Enter to play. Press P during a shift for the keyboard controls."></canvas>
-<div id="turn">Turn your phone sideways for a bigger cart.</div>
+<div id="inset"></div>
 <script>
 {
 'use strict';
@@ -498,7 +503,8 @@ const level = () => S?.endless ? S.level : G.day, climbed = () => S.level - 1;
 const mode = () => S?.endless ? { name: 'ENDLESS', patience: CONFIG.endless.patience(climbed()), spawn: clamp(CONFIG.endless.gap(climbed()) / 7, .6, 1.4), burn: CONFIG.endless.burn(climbed()), goal: 1 } : CONFIG.modes[G.mode];
 const startEndless = () => { playFull(); G.started = true; store.save(); endlessNext = true; SM.go(SHIFT); };
 const clockText = v => (v / 60 | 0) + ':' + String((v | 0) % 60).padStart(2, '0');
-const open = lv => level() >= lv, starsOf = d => G.stars[G.mode + d] | 0, burnTime = () => CONFIG.burnWindow * mode().burn;
+const open = lv => !!S?.endless || G.day >= lv, // Endless has every food, sauce and drink from the start
+  starsOf = d => G.stars[G.mode + d] | 0, burnTime = () => CONFIG.burnWindow * mode().burn;
 const store = {
   load() { try { const s = JSON.parse(localStorage.getItem(CONFIG.SAVE)); if (!s) return; if (s.day >= 1) { G.day = clamp(s.day | 0, 1, CONFIG.levels); G.max = clamp(s.max | 0 || G.day, G.day, CONFIG.levels); if (CONFIG.modes[s.mode]) G.mode = s.mode; for (const k in G.best) G.best[k] = Math.max(0, s.best?.[k] | 0); for (const k in s.stars || {}) G.stars[k] = clamp(s.stars[k] | 0, 0, 3); G.money = Math.max(0, s.money | 0); G.served = s.served | 0; G.started = !!s.started; for (const u of CONFIG.upgrades) G.up[u.id] = clamp(s.up?.[u.id] | 0, 0, 2); } AUDIO.muted = !!s.muted; AUDIO.music = s.music !== false; if (s.shake === false) FX.shake = false; } catch {} },
   save() { try { localStorage.setItem(CONFIG.SAVE, JSON.stringify({ day: G.day, max: G.max, mode: G.mode, stars: G.stars, best: G.best, money: G.money, up: G.up, served: G.served, started: G.started, muted: AUDIO.muted, music: AUDIO.music, shake: FX.shake })); } catch {} },
@@ -525,12 +531,12 @@ const POS = {
 };
 const newShift = endless => ({
   endless, level: 1, el: 0, dead: 0, t: endless ? 1e6 : CONFIG.SHIFT, intro: 1.9, over: 0, wok: Array(CONFIG.wok[G.up.wok]).fill(null), cups: Array.from({ length: CONFIG.cups[G.up.cups] }, () => ({ food: [], sauce: [], pop: 0 })), glass: [null, null],
-  cust: [null, null, null, null], line: [], events: endless ? [] : EVENTS.plan(G.day), mod: endless || G.day < CONFIG.unlock.mods ? '' : G.day % 2 ? 'payday' : 'rain', warmth: 0, banner: null, rush: 0, sel: 0, combo: 0, comboPop: 0, moneyPop: 0, earned: 0, sales: 0, tips: 0, waste: 0, served: 0, lost: 0, burnt: 0, best: 0, spawned: 0, spawnIn: .3, jarPop: [0, 0, 0], binPop: 0, cashPop: 0, goal: endless ? [] : CONFIG.goal(G.day, CONFIG.modes[G.mode].goal), day: G.day, note: endless ? 'Starts easy, then gets harder every 30 seconds' : CONFIG.news[G.day] || '',
+  cust: [null, null, null, null], line: [], events: endless ? [] : EVENTS.plan(G.day), mod: endless || G.day < CONFIG.unlock.mods ? '' : G.day % 2 ? 'payday' : 'rain', warmth: 0, banner: null, rush: 0, sel: 0, combo: 0, comboPop: 0, moneyPop: 0, earned: 0, sales: 0, tips: 0, waste: 0, served: 0, lost: 0, burnt: 0, best: 0, spawned: 0, spawnIn: .3, jarPop: [0, 0, 0], binPop: 0, cashPop: 0, goal: endless ? [] : CONFIG.goal(G.day, CONFIG.modes[G.mode].goal), day: G.day, note: endless ? 'Everything unlocked! Harder every 30 seconds' : CONFIG.news[G.day] || '',
 });
 const makeOrder = (type, n) => {
   const d = level(), foods = [0, 1, 2, 3].filter(i => open(CONFIG.unlock.food[i])), sauces = [0, 1, 2].filter(i => open(CONFIG.unlock.sauce[i])), cup = (k, s) => ({ kind: 'cup', food: Array.from({ length: k }, () => pick(foods)).sort(), sauce: [...sauces].sort(() => Math.random() - .5).slice(0, s).sort(), done: false }), drink = () => ({ kind: 'drink', done: false });
   if (d === 1 && n === 0) return [{ kind: 'cup', food: [0], sauce: [0], done: false }];
-  if (d === 1) return [cup(1, n === 1 || chance(.7) ? 1 : 0)];
+  if (d === 1) return S.endless && chance(.25) ? [drink()] : [cup(1, n === 1 || chance(.7) ? 1 : 0)];
   if (d === 2) return n === 0 ? [drink()] : [cup(type === 'baller' && chance(.5) ? 2 : 1, 1), ...(chance(.35) ? [drink()] : [])];
   if (type === 'student') { const o = [cup(chance(Math.min(.09 * d, .5)) ? 2 : 1, chance(.8) ? 1 : 0)]; if (d > 1 && chance(.22)) o.push(drink()); return o; }
   if (type === 'baller') { const surge = EVENTS.on()?.id === 'court', o = [cup(d > 5 && chance(.4) ? 3 : 2, chance(.75) ? 1 : 0)]; if (!surge && d > 6 && chance(.2)) o.push(cup(1, 1)); if (surge || chance(.75)) o.push(drink()); if (surge && chance(.35)) o.push(drink()); return o; }
@@ -677,7 +683,7 @@ const updateShift = dt => {
   if (S.endless) { S.el += dt; const lv = 1 + Math.floor(S.el / CONFIG.endless.every);
     if (S.dead) { S.dead -= dt; if (S.dead <= 0) return endShift(); }
     else if (S.lost >= CONFIG.endless.hearts) { S.dead = 2; S.banner = { id: 'end', title: 'SARADO NA!', sub: 'Five customers walked away', t: 0 }; AUDIO.play('burnt'); FX.feedback('large'); }
-    else if (lv > S.level) { S.level = lv; S.mod = lv < CONFIG.unlock.mods ? '' : ['payday', 'rain', ''][(lv - CONFIG.unlock.mods) % 3]; S.banner = { id: 'up', title: 'LEVEL ' + lv, sub: (lv < 5 && CONFIG.news[lv]) || (S.mod && CONFIG.mods[S.mod].name) || 'Faster line, shorter patience', t: 0 }; AUDIO.play('combo', Math.min(lv, 12)); } }
+    else if (lv > S.level) { S.level = lv; S.mod = lv < CONFIG.unlock.mods ? '' : ['payday', 'rain', ''][(lv - CONFIG.unlock.mods) % 3]; S.banner = { id: 'up', title: 'LEVEL ' + lv, sub: { 2: 'School bell rushes begin', 3: 'Basketball timeouts begin' }[lv] || (S.mod && CONFIG.mods[S.mod].name) || 'Faster line, shorter patience', t: 0 }; AUDIO.play('combo', Math.min(lv, 12)); } }
   const was = S.t; S.t = Math.max(0, S.t - dt); if (S.t < 10 && Math.ceil(was) !== Math.ceil(S.t) && S.t > 0) AUDIO.play('tick'); if (was > 0 && S.t === 0) { AUDIO.play('bell'); FX.float('LAST ORDERS!', 240, 88, P.orange, 2); }
   S.comboPop = Math.max(0, S.comboPop - dt); S.moneyPop = Math.max(0, S.moneyPop - dt); S.binPop = Math.max(0, S.binPop - dt); S.cashPop = Math.max(0, S.cashPop - dt); S.jarPop = S.jarPop.map(v => Math.max(0, v - dt)); S.cups.forEach(c => c.pop = Math.max(0, c.pop - dt));
   /* arrivals */
@@ -786,11 +792,18 @@ const cupCache = (c, v) => { const k = v.food + '|' + v.sauce; if (c.key !== k) 
 const spk = (g, x, y) => { M(g, x - 6, y - 4, ['...c.....', '..cc...c.', 'cccc.c..c', 'cccc..c.c', 'cccc..c.c', 'cccc.c..c', '..cc...c.', '...c.....'], { c: P.cream }); if (AUDIO.muted) { L(g, x - 6, y - 5, x + 4, y + 5, P.yellow); L(g, x - 5, y - 5, x + 5, y + 5, P.red); } };
 const pauseI = (g, x, y) => { R(g, x - 4, y - 4, 3, 8, P.cream); R(g, x + 1, y - 4, 3, 8, P.cream); };
 const muteBtn = (x = 434, y = 3) => btn(x, y, 20, 18, 'Mute', () => { AUDIO.setMute(!AUDIO.muted); store.save(); }, { c: 'dark', icon: spk });
-const fullI = (g, x, y) => { const on = !!document.fullscreenElement; for (const a of [-1, 1]) for (const b of [-1, 1]) { const o = on ? 1 : 5; R(g, a < 0 ? x - 5 : x + 1, y + b * o - (b > 0 ? 1 : 0), 4, 1, P.cream); R(g, a < 0 ? x - (on ? 2 : 5) : x + (on ? 1 : 4), b < 0 ? y - 5 : y + 1, 1, 4, P.cream); } };
-const goFull = on => { try { const q = on ? document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) : document.exitFullscreen?.(); q?.catch(() => {}); } catch {} }; // may be refused inside an embedded frame
-let autoFull = true; // PLAY goes full screen once per visit; after that the button decides
-const playFull = () => { if (autoFull && !document.fullscreenElement) goFull(true); autoFull = false; };
-const fullBtn = () => btn(411, 3, 20, 18, 'Full screen', () => { autoFull = false; goFull(!document.fullscreenElement); }, { c: 'dark', icon: fullI });
+const fullI = (g, x, y) => { const on = isFull(); for (const a of [-1, 1]) for (const b of [-1, 1]) { const o = on ? 1 : 5; R(g, a < 0 ? x - 5 : x + 1, y + b * o - (b > 0 ? 1 : 0), 4, 1, P.cream); R(g, a < 0 ? x - (on ? 2 : 5) : x + (on ? 1 : 4), b < 0 ? y - 5 : y + 1, 1, 4, P.cream); } };
+const PHONE = matchMedia('(pointer: coarse)').matches, INSTALLED = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+let touching = false, wantFull = null; // touch browsers grant full screen and sound on finger-up, so requests made on touch-down wait for it
+const goFull = async on => {
+  if (touching) { wantFull = on; return; } const el = document.documentElement, ask = el.requestFullscreen || el.webkitRequestFullscreen;
+  try { if (!on) return await (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (!ask) throw 0; await ask.call(el, { navigationUI: 'hide' }); } catch { return false; }
+  if (PHONE) try { await window.screen.orientation.lock('landscape'); } catch {} // Android turns the game upright by itself
+};
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement), canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+let autoFull = true; // PLAY goes full screen by itself (every time on phones) until the button is used
+const playFull = () => { if (autoFull && !INSTALLED && !isFull() && canFull()) goFull(true); if (!PHONE) autoFull = false; };
+const fullBtn = () => INSTALLED ? [] : [btn(411, 3, 20, 18, 'Full screen', () => { if (!canFull()) return FX.float(PHONE ? 'iPhone: Share, then Add to Home Screen' : 'Full screen is blocked on this page', 330, 48, P.cream); autoFull = false; goFull(!isFull()); }, { c: 'dark', icon: fullI })];
 const drawHUD = g => {
   const plate = (x, w) => { R(g, x + 1, 3, w - 2, 18, P.ink); R(g, x, 4, w, 16, P.ink); R(g, x + 1, 4, w - 2, 1, '#5e3150'); };
   plate(5, 42); T(g, 'LV ' + level(), 26, 9, P.yellow, { a: .5 });
@@ -816,7 +829,7 @@ const dim = g => RW(g, -V.oy - 8, V.h + 16, 'rgba(36,14,34,.66)');
 const sample = { cast: null };
 const MENU = {
   enter() { AUDIO.playing = true; AUDIO.fast = false; AUDIO.quiet(); S = null; sample.cast = [makePerson('student', { fem: true, skin: P.skin[0] }), makePerson('baller', { fem: false, num: 8, skin: P.skin[2] }), makePerson('kid', { fem: true, skin: P.skin[1] }), makePerson('tambay', { fem: false, skin: P.skin[1] }), makePerson('local', { fem: true, skin: P.skin[2] })]; },
-  buttons() { const b = [btn(132, 204, 102, 30, 'PLAY', () => { playFull(); G.started = true; store.save(); SM.go(LEVELS); }, { k: 2 }), btn(246, 204, 102, 30, 'ENDLESS', startEndless, { k: 2, c: 'green' }), btn(G.started ? 126 : 190, 243, 100, 19, 'HOW TO PLAY', () => SM.push(HOWTO), { c: 'blue' }), muteBtn(), fullBtn()]; if (G.started) b.splice(3, 0, btn(254, 243, 100, 19, 'NEW GAME', () => SM.push(CONFIRM), { c: 'dark' })); return b; },
+  buttons() { const b = [btn(132, 204, 102, 30, 'PLAY', () => { playFull(); G.started = true; store.save(); SM.go(LEVELS); }, { k: 2 }), btn(246, 204, 102, 30, 'ENDLESS', startEndless, { k: 2, c: 'green' }), btn(G.started ? 126 : 190, 243, 100, 19, 'HOW TO PLAY', () => SM.push(HOWTO), { c: 'blue' }), muteBtn(), ...fullBtn()]; if (G.started) b.splice(3, 0, btn(254, 243, 100, 19, 'NEW GAME', () => SM.push(CONFIRM), { c: 'dark' })); return b; },
   update(dt) { if (chance(dt * 9)) FX.steam(rnd(120, 40), 214); if (chance(dt * 9)) FX.steam(rnd(440, 360), 214); },
   render(g) {
     RW(g, 0, 32, P.sky[0]); drawBack(g, 30); [52, 146, 240, 334, 428].forEach((x, i) => { const c = sample.cast[i], y = 100 + Math.round(Math.sin(clock * 2.4 + i * 1.7) * 1.2); g.drawImage(c.img, 0, 0, 56, 96, x - 28, y, 56, 96); g.drawImage(c.head, x - 28, y); if (c.acc?.kind === 'towel') g.drawImage(SPR.towel, x - 18, y + 42); drawFace(g, c, x - 28, y + c.oy, i % 2 ? 2 : (clock + i * 2) % 6 < 3 ? 2 : 1, clock + i); });
@@ -829,7 +842,7 @@ const MENU = {
 const LEVELS = {
   tile: i => ({ x: 16 + (i % 6) * 76, y: 80 + (i / 6 | 0) * 64, w: 68, h: 58 }), enter() { AUDIO.playing = true; AUDIO.fast = false; AUDIO.quiet(); S = null; }, back() { SM.go(MENU); }, update() {},
   buttons() { return [...Array.from({ length: CONFIG.levels }, (_, i) => { const b = this.tile(i); return btn(b.x, b.y, b.w, b.h, 'Level ' + (i + 1), () => { if (i + 1 > G.max) { FX.float('Get 1 star on level ' + G.max + ' first', b.x + 34, b.y + 30, P.cream); return AUDIO.play('wrong'); } G.day = i + 1; store.save(); SM.go(SHIFT); }, { hidden: true }); }),
-    ...Object.entries(CONFIG.modes).map(([k, m], i) => btn(126 + i * 78, 38, 72, 20, m.name, () => { G.mode = k; store.save(); }, { c: G.mode === k ? ['green', 'blue', 'red'][i] : 'dark' })), btn(22, 238, 80, 20, 'MENU', () => SM.go(MENU), { c: 'dark' }), btn(378, 38, 82, 20, 'ENDLESS', startEndless, { c: 'blue' }), btn(378, 238, 80, 20, 'UPGRADES', () => SM.go(SHOP), { c: 'blue' }), muteBtn(), fullBtn()]; },
+    ...Object.entries(CONFIG.modes).map(([k, m], i) => btn(126 + i * 78, 38, 72, 20, m.name, () => { G.mode = k; store.save(); }, { c: G.mode === k ? ['green', 'blue', 'red'][i] : 'dark' })), btn(22, 238, 80, 20, 'MENU', () => SM.go(MENU), { c: 'dark' }), btn(378, 38, 82, 20, 'ENDLESS', startEndless, { c: 'blue' }), btn(378, 238, 80, 20, 'UPGRADES', () => SM.go(SHOP), { c: 'blue' }), muteBtn(), ...fullBtn()]; },
   render(g) {
     RW(g, 0, 270, '#2f7f74'); for (let y = 0; y < 270; y += 15) { RW(g, y, 1, '#256860'); RW(g, y + 1, 1, '#3d9484'); } drawAwning(g); planks(g, 224); RW(g, 224, 2, P.woodL); RW(g, 226, 1, P.woodDD);
     R(g, 130, 3, 220, 20, P.ink); T(g, 'SELECT LEVEL', 240, 6, P.yellow, { a: .5, k: 2 }); T(g, mode().desc, 240, 65, P.cream, { a: .5, sh: '#1d4f49' });
@@ -855,8 +868,8 @@ const CONFIRM = {
   render(g) { dim(g); panel(g, 120, 90, 240, 88); T(g, 'Start over from Level 1?', 240, 102, P.redD, { a: .5 }); T(g, 'Your \u20b1' + G.money + ' and upgrades will be lost.', 240, 120, P.ink, { a: .5 }); },
 };
 const SHIFT = {
-  enter() { DRAG.on = null; S = null; S = newShift(endlessNext); endlessNext = false; AUDIO.playing = true; }, resume() {}, back() { SM.push(PAUSE); },
-  buttons: () => [btn(457, 3, 20, 18, 'Pause', () => SM.push(PAUSE), { c: 'dark', icon: pauseI }), muteBtn(), fullBtn()],
+  enter() { playFull(); DRAG.on = null; S = null; S = newShift(endlessNext); endlessNext = false; AUDIO.playing = true; }, resume() {}, back() { SM.push(PAUSE); },
+  buttons: () => [btn(457, 3, 20, 18, 'Pause', () => SM.push(PAUSE), { c: 'dark', icon: pauseI }), muteBtn(), ...fullBtn()],
   update: updateShift, render: drawShift,
   tap(x, y) {
     if (S.intro > 0) return; for (let i = 0; i < 4; i++) if (inside(POS.tray(i), x, y)) return ACT.tray(i);
@@ -874,11 +887,11 @@ const SHIFT = {
 };
 const PAUSE = {
   enter() { AUDIO.quiet(); AUDIO.playing = false; }, back() { AUDIO.playing = true; SM.pop(); },
-  buttons: () => [btn(176, 82, 128, 24, 'RESUME', () => PAUSE.back()), btn(176, 113, 128, 19, 'HOW TO PLAY', () => SM.push(HOWTO), { c: 'blue' }), btn(176, 138, 128, 19, 'MUSIC: ' + (AUDIO.music ? 'ON' : 'OFF'), () => { AUDIO.setMusic(!AUDIO.music); store.save(); }, { c: 'dark' }), btn(176, 163, 128, 19, 'SCREEN SHAKE: ' + (FX.shake ? 'ON' : 'OFF'), () => { FX.shake = !FX.shake; store.save(); }, { c: 'dark' }), btn(176, 188, 128, 19, 'QUIT TO LEVELS', () => SM.go(LEVELS), { c: 'dark' }), muteBtn(), fullBtn()],
+  buttons: () => [btn(176, 82, 128, 24, 'RESUME', () => PAUSE.back()), btn(176, 113, 128, 19, 'HOW TO PLAY', () => SM.push(HOWTO), { c: 'blue' }), btn(176, 138, 128, 19, 'MUSIC: ' + (AUDIO.music ? 'ON' : 'OFF'), () => { AUDIO.setMusic(!AUDIO.music); store.save(); }, { c: 'dark' }), btn(176, 163, 128, 19, 'SCREEN SHAKE: ' + (FX.shake ? 'ON' : 'OFF'), () => { FX.shake = !FX.shake; store.save(); }, { c: 'dark' }), btn(176, 188, 128, 19, 'QUIT TO LEVELS', () => SM.go(LEVELS), { c: 'dark' }), muteBtn(), ...fullBtn()],
   update() {}, render(g) { dim(g); panel(g, 150, 46, 180, 174); T(g, 'PAUSED', 240, 57, P.redD, { a: .5, k: 2 }); },
 };
 const SUMMARY = {
-  enter() { this.t = 0; this.shown = 0; this.stars = S.endless ? 0 : S.goal.filter(v => S.earned >= v).length; AUDIO.playing = true; }, buttons: () => [...(S.endless ? [btn(124, 236, 112, 24, 'PLAY AGAIN', startEndless, { c: 'green' }), btn(244, 236, 112, 24, 'UPGRADES SHOP', () => SM.go(SHOP))] : [btn(180, 236, 120, 24, 'UPGRADES SHOP', () => SM.go(SHOP))]), muteBtn(), fullBtn()],
+  enter() { this.t = 0; this.shown = 0; this.stars = S.endless ? 0 : S.goal.filter(v => S.earned >= v).length; AUDIO.playing = true; }, buttons: () => [...(S.endless ? [btn(124, 236, 112, 24, 'PLAY AGAIN', startEndless, { c: 'green' }), btn(244, 236, 112, 24, 'UPGRADES SHOP', () => SM.go(SHOP))] : [btn(180, 236, 120, 24, 'UPGRADES SHOP', () => SM.go(SHOP))]), muteBtn(), ...fullBtn()],
   update(dt) { this.t += dt; for (let i = this.shown; i < this.stars; i++) if (this.t > 1.5 + i * .4) { this.shown++; AUDIO.play('star', i); FX.burst(198 + i * 42, 74, 18, [P.yellow, P.orange, P.cream], 80); } },
   render(g) {
     drawBack(g); drawCounter(g); drawAwning(g); dim(g); panel(g, 124, 14, 232, 214, P.cream); for (let y = 100; y < 222; y += 14) R(g, 125, y, 230, 1, '#cfe0ee'); R(g, 142, 15, 1, 211, '#f0a0a0');
@@ -890,7 +903,7 @@ const SUMMARY = {
 };
 const SHOP = {
   enter() { this.pop = [0, 0, 0, 0, 0]; AUDIO.playing = true; }, back() { SM.go(LEVELS); },
-  buttons() { return [...CONFIG.upgrades.map((u, i) => { const l = G.up[u.id], max = l > 1, c = u.cost[l]; return btn(15 + i * 92, 190, 82, 22, max ? 'MAX' : '\u20b1' + c, () => { if (max) return; if (G.money < c) { FX.float('Kulang pa ng \u20b1' + (c - G.money), 56 + i * 92, 188, P.cream); AUDIO.play('wrong'); return; } G.money -= c; G.up[u.id]++; this.pop[i] = .3; store.save(); AUDIO.play('buy'); FX.feedback('medium'); FX.burst(56 + i * 92, 95, 26, [P.yellow, P.lime, P.cream], 95); }, { c: 'green', off: max || G.money < c }); }), btn(330, 236, 128, 24, (G.stars[G.mode + G.day] === 0 ? 'RETRY LEVEL ' : 'START LEVEL ') + G.day, () => SM.go(SHIFT)), btn(22, 238, 80, 20, 'LEVELS', () => SM.go(LEVELS), { c: 'dark' }), muteBtn(), fullBtn()]; },
+  buttons() { return [...CONFIG.upgrades.map((u, i) => { const l = G.up[u.id], max = l > 1, c = u.cost[l]; return btn(15 + i * 92, 190, 82, 22, max ? 'MAX' : '\u20b1' + c, () => { if (max) return; if (G.money < c) { FX.float('Kulang pa ng \u20b1' + (c - G.money), 56 + i * 92, 188, P.cream); AUDIO.play('wrong'); return; } G.money -= c; G.up[u.id]++; this.pop[i] = .3; store.save(); AUDIO.play('buy'); FX.feedback('medium'); FX.burst(56 + i * 92, 95, 26, [P.yellow, P.lime, P.cream], 95); }, { c: 'green', off: max || G.money < c }); }), btn(330, 236, 128, 24, (G.stars[G.mode + G.day] === 0 ? 'RETRY LEVEL ' : 'START LEVEL ') + G.day, () => SM.go(SHIFT)), btn(22, 238, 80, 20, 'LEVELS', () => SM.go(LEVELS), { c: 'dark' }), muteBtn(), ...fullBtn()]; },
   update(dt) { this.pop = this.pop.map(v => Math.max(0, v - dt)); },
   render(g) {
     RW(g, 0, 270, '#2f7f74'); for (let y = 0; y < 270; y += 15) { RW(g, y, 1, '#256860'); RW(g, y + 1, 1, '#3d9484'); } drawAwning(g); planks(g, 224); RW(g, 224, 2, P.woodL); RW(g, 226, 1, P.woodDD);
@@ -910,9 +923,11 @@ const SHOP = {
    INPUT: pointer and keyboard both go through the same actions
    ====================================================================== */
 const press = b => { AUDIO.play('click'); b.fn(); };
-const toGame = e => { const r = screen.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * V.w - V.ox, (e.clientY - r.top) / r.height * V.h - V.oy]; };
-screen.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); screen.focus({ preventScroll: true }); AUDIO.init(); const [x, y] = toGame(e); if (e.pointerType === 'mouse') { hover.x = x; hover.y = y; } else hover.x = hover.y = -1; SM.focus = -1; const b = SM.top.buttons().find(b => inside(b, x, y)); if (b) return press(b); if (SM.top !== SHIFT) return;
+const toGame = e => { const r = screen.getBoundingClientRect(); if (sideways) return [(e.clientY - r.top) / r.height * V.w - V.ox, (r.right - e.clientX) / r.width * V.h - V.oy]; return [(e.clientX - r.left) / r.width * V.w - V.ox, (e.clientY - r.top) / r.height * V.h - V.oy]; };
+screen.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); touching = e.pointerType !== 'mouse'; screen.focus({ preventScroll: true }); AUDIO.init(); const [x, y] = toGame(e); if (e.pointerType === 'mouse') { hover.x = x; hover.y = y; } else hover.x = hover.y = -1; SM.focus = -1; const b = SM.top.buttons().find(b => inside(b, x, y)); if (b) return press(b); if (SM.top !== SHIFT) return;
   const d = DRAG.grab(x, y, e.pointerId, e.pointerType !== 'mouse'); if (d) { DRAG.on = d; try { screen.setPointerCapture(e.pointerId); } catch {} } if (d?.kind !== 'glass') SHIFT.tap(x, y); }); // a glass waits for release: tap or drag?
+addEventListener('pointerup', () => { touching = false; AUDIO.init(); if (wantFull !== null) { const w = wantFull; wantFull = null; goFull(w); } });
+addEventListener('pointercancel', () => { touching = false; wantFull = null; });
 const dragEnd = (e, cancel) => { const d = DRAG.on; if (!d || d.id !== e.pointerId) return; DRAG.on = null; if (d.touch) hover.x = hover.y = -1; if (SM.top !== SHIFT || !S) return; if (cancel) { if (d.moved && DRAG.live(d)) DRAG.back(d); } else DRAG.drop(d); };
 screen.addEventListener('pointerup', e => dragEnd(e)); screen.addEventListener('pointercancel', e => dragEnd(e, true));
 screen.addEventListener('pointermove', e => { const d = DRAG.on; if (d && d.id === e.pointerId && SM.top === SHIFT) { [d.x, d.y] = toGame(e); if (Math.hypot(d.x - d.x0, d.y - d.y0) > 6) d.moved = true; if (d.moved) { hover.x = d.x; hover.y = d.y; screen.style.cursor = 'grabbing'; return; } }
@@ -929,14 +944,17 @@ addEventListener('keydown', e => {
 const away = () => { if (SM.top === SHIFT) SM.push(PAUSE); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); AUDIO.ctx?.suspend(); } else AUDIO.ctx?.resume(); });
 addEventListener('blur', away);
+let sideways = false;
 const fit = () => { // cover the window edge to edge: scale the play area to fit, then widen the view with more scenery
-  const d = devicePixelRatio || 1, iw = innerWidth * d, ih = innerHeight * d, f = Math.min(iw / CONFIG.W, ih / CONFIG.H), n = Math.max(1, Math.floor(f)), k = f >= 1 && f / n < 1.08 ? n : f; // whole-step pixels when close enough
-  const even = v => Math.ceil(v / 2 - .01) * 2; V.w = clamp(even(iw / k), 480, 628); V.h = clamp(even(ih / k), 270, iw < ih ? 360 : 480); V.ox = (V.w - 480) / 2; V.oy = (V.h - 270) / 2; // capped, so an upright phone still shows the turn hint
+  const d = devicePixelRatio || 1, top = document.getElementById('inset').offsetHeight; sideways = PHONE && innerHeight > innerWidth; // upright phone: draw the game turned, edge to edge
+  const pad = sideways ? 0 : top, [iw, ih] = (sideways ? [innerHeight, innerWidth] : [innerWidth, innerHeight - pad]).map(v => v * d); screen.classList.toggle('sideways', sideways); document.body.style.paddingTop = pad + 'px';
+  const f = Math.min(iw / CONFIG.W, ih / CONFIG.H), n = Math.max(1, Math.floor(f)), k = f >= 1 && f / n < 1.08 ? n : f; // whole-step pixels when close enough
+  const even = v => Math.ceil(v / 2 - .01) * 2; V.w = clamp(even(iw / k), 480, 628); V.h = clamp(even(ih / k), 270, iw < ih ? 360 : 480); V.ox = (V.w - 480) / 2; V.oy = (V.h - 270) / 2; // capped, so odd window shapes stay playable
   if (screen.width !== V.w || screen.height !== V.h) { screen.width = V.w; screen.height = V.h; ctx.imageSmoothingEnabled = false; }
   screen.style.width = V.w * k / d + 'px'; screen.style.height = V.h * k / d + 'px'; document.body.style.backgroundSize = 48 * n / d + 'px';
 };
-document.addEventListener('fullscreenchange', () => { fit(); if (!document.fullscreenElement) away(); }); // Esc leaves full screen, so pause too
-addEventListener('resize', fit);
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { fit(); if (!isFull()) away(); }); // Esc leaves full screen, so pause too
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); window.visualViewport?.addEventListener('resize', fit);
 
 /* ---- fixed-timestep loop ---- */
 let last = performance.now(), acc = 0, speed = 1; // speed only changes from the #debug hook
