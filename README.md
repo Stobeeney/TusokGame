@@ -60,6 +60,7 @@ Fast service earns bigger tips, and serving in a row builds a combo. Burnt food,
 
 ## Features
 
+- Seven places: kanto, labas ng school, loob ng court, plaza, palengke, perya and tabing-dagat. Pick one, or leave it on Auto to move every two levels
 - Rush events with a warning on the clock: the school bell (*Uwian na!*) and the basketball timeout
 - Payday and rainy day twists in later levels
 - Five kinds of customers, each with their own idle animation and moods
