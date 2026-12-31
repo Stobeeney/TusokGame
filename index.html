@@ -29,6 +29,7 @@ canvas.sideways{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) r
    CONFIG: every number worth tuning lives here
    ====================================================================== */
 const CONFIG = {
+  cheemky: { fur: '#eab068', light: '#ffd79c', shade: '#c2834a', belly: '#fff4e0' }, // Cheemky's colours
   W: 480, H: 270, STEP: 1 / 60, SHIFT: 90, COUNTER_Y: 146, SAVE: 'tusok-kanto-v1',
   foods: [
     { id: 'fishball', name: 'FISHBALL',  price: 10, cook: 4.0, pieces: 3 },
@@ -217,6 +218,15 @@ const drawAwning = g => { const o = V.ox + 1, w = here().awning; for (let y = -4
     [c, g] = mk(30, 28); R(g, 2, 9, 26, 17, P.blue); R(g, 2, 9, 26, 5, '#6f9be0'); R(g, 5, 10, 20, 3, P.ink); R(g, 2, 23, 26, 3, P.blueD); R(g, 2, 14, 26, 9, P.cream); T(g, 'KAHA', 15, 15, P.redD, { a: .5 }); outline(g, P.ink); SPR.cash = c; }
   { const [c, g] = mk(13, 15); M(g, 1, 1, ['...ddddd...', '..dd...dd..', '..d.....d..', '..d.....d..', 'yyyyyyyyyyy', 'yyyyyyyyyyo', 'yyyykkkyyyo', 'yyyykkkyyyo', 'yyyyykyyyyo', 'yyyyykyyyyo', 'yyyyyyyyyyo', 'ooooooooooo'], { d: P.steel, y: P.yellow, o: P.orange, k: P.ink }); outline(g, P.ink); SPR.lock = c; }
   for (const [k, a, b, w] of [['heart', P.red, P.redD, '#ffb0a0'], ['heartOff', '#6b4a55', '#4a3340', '#8a6a74']]) { const [c, g] = mk(13, 12); M(g, 1, 1, ['.rrr...rrr.', 'rwwrr.rrrrr', 'rwrrrrrrrrd', 'rrrrrrrrrrd', '.rrrrrrrrd.', '..rrrrrrd..', '...rrrrd...', '....rrd....', '.....d.....'], { r: a, d: b, w }); outline(g, P.ink); SPR[k] = c; }
+  /* ---- Cheemky the hamster: 0 idle, 1 nibble, 2 blink, 3 happy ---- */
+  SPR.cheemky = [0, 1, 2, 3].map(f => { const [c, g] = mk(28, 28), q = CONFIG.cheemky, up = f === 3 ? 3 : 0;
+    for (const x of [7, 21]) { E(g, x, 6, 3.6, 3.6, q.fur); E(g, x, 6.6, 1.9, 1.9, '#f2a3a0'); }
+    E(g, 14, 19, 11, 7.6, q.shade); E(g, 13.6, 18.6, 10.4, 7.2, q.fur); E(g, 14, 12, 9.8, 7.8, q.shade); E(g, 13.7, 11.6, 9.4, 7.4, q.fur); E(g, 11, 7.4, 4.5, 2, q.light);
+    E(g, 14, 20, 7, 5.6, q.belly); E(g, 14, 14.6, 4.4, 3, q.belly); const puff = f === 1 ? .7 : 0; E(g, 7.6, 14.6, 3.6 + puff, 3 + puff, q.belly); E(g, 20.4, 14.6, 3.6 + puff, 3 + puff, q.belly); R(g, 5, 15, 3, 1, '#f7a8a0'); R(g, 20, 15, 3, 1, '#f7a8a0');
+    if (f > 1) for (const x of [8, 17]) { R(g, x, 10, 3, 1, P.ink); R(g, x - 1, 11, 1, 1, P.ink); R(g, x + 3, 11, 1, 1, P.ink); } else for (const [x, o] of [[7, 0], [18, 2]]) { R(g, x, 9, 3, 3, P.ink); R(g, x + o, 9, 1, 1, '#fff'); R(g, x + 2 - o, 11, 1, 1, '#6a4a5a'); }
+    R(g, 13, 12, 2, 1, '#e0647a'); R(g, 13, 13, 1, 1, P.ink); R(g, 12, 14, 1, 1, P.ink); R(g, 14, 14, 1, 1, P.ink); if (f === 3) R(g, 13, 14, 1, 2, P.redD);
+    if (!up) { const y = f === 1 ? 15 : 17; R(g, 13, y - 1, 2, 7, '#5b4048'); R(g, 12, y + 1, 4, 4, '#5b4048'); R(g, 13, y + 1, 1, 4, '#f4ead6'); } // sunflower seed
+    for (const x of up ? [4, 21] : [10, 15]) { R(g, x, 18 - up, 3, 2, '#f7b8a4'); } R(g, 7, 25, 5, 2, '#f7b8a4'); R(g, 16, 25, 5, 2, '#f7b8a4'); outline(g, P.ink, true); return c; });
   /* ---- star, coin ---- */
   const star = (a, b) => { const [c, g] = mk(15, 15); M(g, 1, 1, ['......a......', '.....aaa.....', '.....aaa.....', '....aaaaa....', 'aaaaaaaaaaaaa', '.aaaaaaaaaab.', '..aaaaaaabb..', '...aaaaabb...', '...aaaaabb...', '..aaaabbbbb..', '..aaab.bbbb..', '.aab.....bbb.'], { a, b }); outline(g, P.ink); return c; };
   SPR.star = star(P.yellow, P.orange); SPR.starOff = star('#7a5a5a', '#5d4048');
@@ -431,6 +441,8 @@ const AUDIO = {
       case 'school': for (let i = 0; i < 26; i++) { this.tone(1568, .16, { type: 'triangle', v: .15, at: i * .058 }); this.tone(1568 * 2.41, .07, { type: 'sine', v: .07, at: i * .058 }); } this.tone(1568, 1.1, { type: 'sine', v: .16, at: 1.5 }); break; // electric trill bell
       case 'whistle': for (const [a, d] of [[0, .16], [.22, .6]]) for (let i = 0; i < d / .03; i++) this.tone(i % 2 ? 2350 : 2140, .035, { v: .075, at: a + i * .03 }); this.tone(155, .7, { type: 'sawtooth', v: .16, at: .95 }); this.tone(157, .7, { type: 'square', v: .09, at: .95 }); break;
       case 'warn': [784, 988, 784, 988].forEach((f, i) => this.tone(f, .09, { type: 'triangle', v: .2, at: i * .11 })); break;
+      case 'squeak': this.tone(1500 * j, .07, { type: 'sine', to: 2300, v: .2 }); this.tone(1800 * j, .09, { type: 'sine', to: 2600, v: .2, at: .1 }); break;
+      case 'lullaby': [72, 76, 79, 84, 83, 79, 76, 77, 81, 79, 76, 74, 72].forEach((m, i) => { const f = 440 * 2 ** ((m - 69) / 12), at = .3 + i * .42; this.tone(f, .9, { type: 'sine', v: .2, at }); this.tone(f * 2, .5, { type: 'sine', v: .05, at }); if (i % 4 === 0) this.tone(f / 2, 1.6, { type: 'triangle', v: .12, at }); }); break;
       case 'pop': this.tone(420 * j, .06, { type: 'sine', to: 1300, v: .3 }); break;
       case 'burnt': this.tone(120, .4, { type: 'sawtooth', to: 62, v: .3 }); this.hiss(.6, { f: 1200, to: 300, v: .3 }); break;
       case 'wrong': this.tone(196, .12, { v: .16 }); this.tone(147, .2, { v: .16, at: .12 }); break;
@@ -523,6 +535,7 @@ const POS = {
   cup: i => { const n = S.cups.length, w = 130 / n; return { x: 269 + w * i, y: 206, w, h: 56, cx: Math.round(269 + w * (i + .5)) }; },
   jar: i => ({ x: 271 + i * 43, y: 150, w: 40, h: 50 }), tank: { x: 402, y: 138, w: 48, h: 66 },
   glass: i => ({ x: 404 + i * 22, y: 206, w: 22, h: 56 }), bin: { x: 451, y: 206, w: 28, h: 58 },
+  ham: { x: 123, y: 150, w: 28, h: 30 },
   cust: i => ({ x: 6 + i * 118, y: 40, w: 114, h: 104, cx: 34 + i * 118 }),
 };
 const newShift = endless => ({
@@ -728,6 +741,7 @@ const stageOf = w => w.st === 'burnt' ? 3 : w.st === 'cooked' ? 2 : w.t / w.need
 const nudge = (s, x, y) => { FX.float(s, x, y, P.cream); AUDIO.play('wrong'); };
 
 const ACT = {
+  ham() { S.ham = .7; AUDIO.play('squeak'); FX.float('Cheemky', 137, 156, P.cream); for (let i = 0; i < 3; i++) FX.toss(SPR.heart, 137, 156, 122 + i * 15, 122 - i % 2 * 8, .7 + i * .12, 6); }, // just love, no gameplay effect
   tray(i) {
     if (!open(CONFIG.unlock.food[i])) return nudge('Unlocks at level ' + CONFIG.unlock.food[i], POS.tray(i).x + 40, POS.tray(i).y + 22);
     const k = S.wok.indexOf(null), p = POS.tray(i), f = CONFIG.foods[i]; if (k < 0) return nudge('Kawali is full!', 197, 178);
@@ -786,7 +800,7 @@ const serve = (c, o, value, img, x, y) => {
   FX.toss(img, x, y, cx, 122, .2, 28, () => {
     c.hop = .35; AUDIO.play('coin', combo); FX.feedback('medium'); FX.burst(cx, 118, 12, [P.yellow, P.orange, P.cream], 75); FX.float('+\u20b1' + (base + tip), cx, 104, P.yellow, m >= 1.5 ? 2 : 1); if (tip) FX.float((c.barya ? 'Barya! ' : ev ? 'RUSH ' : '') + 'tip \u20b1' + tip, cx + 34, 116, P.lime);
     for (let i = 0; i < 3; i++) FX.toss(i || base < 20 ? SPR.coin : SPR.bill, cx + i * 7 - 7, 112, 465, 184, .42 + i * .08, 46, () => { S.moneyPop = .2; S.cashPop = .2; if (!i) FX.burst(465, 180, 5, [P.yellow, P.cream], 40); });
-    if (all) { AUDIO.play('pop'); FX.ring(cx + 49, 92, P.cream, 34, .3); FX.burst(cx + 49, 92, 16, [P.cream, P.paperD, '#fff'], 90); }
+    if (all) { S.ham = Math.max(S.ham || 0, .7); AUDIO.play('pop'); FX.ring(cx + 49, 92, P.cream, 34, .3); FX.burst(cx + 49, 92, 16, [P.cream, P.paperD, '#fff'], 90); }
     if (all) say(c, pick(CONFIG.say[f > .55 ? 'great' : f > .22 ? 'ok' : 'late'])); if (m > m0) { FX.float('COMBO! x' + m, 240, 78, P.orange, 2); AUDIO.play('combo', combo); }
   });
 };
@@ -799,7 +813,7 @@ const updateShift = dt => {
     else if (lv > S.level) { S.level = lv; S.mod = lv < CONFIG.unlock.mods ? '' : ['payday', 'rain', ''][(lv - CONFIG.unlock.mods) % 3]; S.banner = { id: 'up', title: 'LEVEL ' + lv, sub: { 2: 'School bell rushes begin', 3: 'Basketball timeouts begin' }[lv] || (S.mod && CONFIG.mods[S.mod].name) || 'Faster line, shorter patience', t: 0 }; AUDIO.play('combo', Math.min(lv, 12)); } }
   S.wipe = Math.max(0, S.wipe - dt * 1.4); const next = placeId(); if (next !== S.place) { S.from = S.place; S.place = next; S.wipe = 1; if (S.banner) S.banner.sub = 'Lipat tayo sa ' + PLACES[next].name + '!'; }
   const was = S.t; S.t = Math.max(0, S.t - dt); if (S.t < 10 && Math.ceil(was) !== Math.ceil(S.t) && S.t > 0) AUDIO.play('tick'); if (was > 0 && S.t === 0) { AUDIO.play('bell'); FX.float('LAST ORDERS!', 240, 88, P.orange, 2); }
-  S.comboPop = Math.max(0, S.comboPop - dt); S.moneyPop = Math.max(0, S.moneyPop - dt); S.binPop = Math.max(0, S.binPop - dt); S.cashPop = Math.max(0, S.cashPop - dt); S.jarPop = S.jarPop.map(v => Math.max(0, v - dt)); S.cups.forEach(c => c.pop = Math.max(0, c.pop - dt));
+  S.comboPop = Math.max(0, S.comboPop - dt); S.moneyPop = Math.max(0, S.moneyPop - dt); S.ham = Math.max(0, (S.ham || 0) - dt); S.binPop = Math.max(0, S.binPop - dt); S.cashPop = Math.max(0, S.cashPop - dt); S.jarPop = S.jarPop.map(v => Math.max(0, v - dt)); S.cups.forEach(c => c.pop = Math.max(0, c.pop - dt));
   /* arrivals */
   S.heartPop = Math.max(0, (S.heartPop || 0) - dt);
   if (S.dead) S.line = []; else if (S.t > 5) { S.spawnIn -= dt; if (S.cust.every(c => !c || c.st === 'out') && !S.line.length) S.spawnIn = Math.min(S.spawnIn, .8); if (S.spawnIn <= 0 && !EVENTS.on()) { const n = S.spawned; if (S.line.length < 2) QUEUE.join(n === 0 ? 'student' : QUEUE.type()); S.spawnIn = !S.endless && G.day === 1 && n < 2 ? 11 : (S.endless ? CONFIG.endless.gap(climbed()) : CONFIG.spawn(Math.max(1, G.day - 2), 1 - S.t / CONFIG.SHIFT) * mode().spawn) * rnd(1.15, .85); } } else if (S.t === 0) S.line = [];
@@ -882,6 +896,9 @@ const tick = (g, x, y) => { for (const [c, o] of [[P.ink, 1], [P.green, 0]]) for
 const speech = (g, s, x, y, mad) => { const w = textW(s) + 10, bg = mad ? P.red : P.cream; x = clamp(Math.round(x - w / 2), 3, 477 - w); if (mad) { x += (clock * 14 | 0) % 2; for (let i = 0; i < w; i += 6) { R(g, x + i, y - 3, 3, 3, P.ink); R(g, x + i + 1, y - 2, 1, 3, bg); } } R(g, x + 1, y - 1, w - 2, 15, P.ink); R(g, x - 1, y + 1, w + 2, 11, P.ink); R(g, x, y, w, 13, bg); R(g, x + w / 2 - 3, y + 13, 6, 2, P.ink); R(g, x + w / 2 - 2, y + 12, 4, 2, bg); T(g, s, x + 5, y + 3, mad ? P.cream : P.redD); };
 const drawCounter = g => { wings(g, SPR.plank, CONFIG.COUNTER_Y); g.drawImage(SPR.counter, 0, CONFIG.COUNTER_Y); RW(g, 264, 6, P.woodDD); RW(g, 264, 1, P.woodL); planks(g, 270); };
 const planks = (g, y0) => { for (let y = y0, i = 0; y < 270 + V.oy + 8; y += 19, i++) { RW(g, y, 19, P.woodD); RW(g, y, 17, P.wood); RW(g, y, 1, P.woodL); for (let k = 0; k < 11; k++) R(g, (k * 67 + i * 31) % V.w - V.ox, y + 5 + k % 8, 22, 1, '#9a5834'); } };
+const drawCheemky = (g, cx, by, joy = 0, k = 1) => { // always content: nibbles, blinks, hops when an order is done or when petted
+  const f = joy > 0 ? 3 : clock % 4.6 < .14 ? 2 : clock % 7 < 3.2 && (clock * 6 | 0) % 2 ? 1 : 0, y = by - Math.round(Math.abs(Math.sin(joy * 9)) * 6); g.drawImage(SPR.cheemky[f], Math.round(cx - 14 * k), Math.round(y - 28 * k), 28 * k, 28 * k);
+};
 const drawStation = g => {
   drawCounter(g);
   const hi = b => SM.top === SHIFT && inside(b, hover.x, hover.y);
@@ -904,7 +921,7 @@ const drawStation = g => {
   S.glass.forEach((u, i) => { const x = 415 + i * 22; if (!u) { g.globalAlpha = .55; g.drawImage(SPR.glass[0], x - 9, 230); g.globalAlpha = 1; return; } if (DRAG.hides('glass', i)) g.globalAlpha = .3; drawPop(g, SPR.glass[u.ready ? 5 : Math.min(4, u.t / u.need * 5 | 0)], x, 260, u.pop); g.globalAlpha = 1; if (!u.ready) { R(g, x - 1, 206, 3, 26, '#94461c'); R(g, x - 9, 222, 18, 4, P.ink); R(g, x - 8, 223, 16 * u.t / u.need, 2, P.yellow); } });
   const lock = (x, y, w, h, lv) => { if (open(lv)) return; g.globalAlpha = .62; R(g, x, y, w, h, P.ink); g.globalAlpha = 1; g.drawImage(SPR.lock, x + w / 2 - 6 | 0, y + h / 2 - 20 | 0); T(g, 'LV ' + lv, x + w / 2, y + h / 2 - 3, P.yellow, { a: .5, edge: P.ink }); };
   for (let i = 0; i < 4; i++) { const b = POS.tray(i); lock(b.x, b.y, b.w, b.h, CONFIG.unlock.food[i]); } for (let i = 0; i < 3; i++) lock(POS.jar(i).x + 2, 152, 36, 46, CONFIG.unlock.sauce[i]); lock(404, 144, 44, 58, CONFIG.unlock.drink);
-  g.drawImage(SPR.sticks, 453, 140); drawPop(g, SPR.cash, 465, 203, S.cashPop); drawPop(g, SPR.bin, 465, 262, S.binPop); if (hi(POS.bin)) frame(g, { x: 453, y: 210, w: 24, h: 50 });
+  drawCheemky(g, 137, 179, S.ham || 0); g.drawImage(SPR.sticks, 453, 140); drawPop(g, SPR.cash, 465, 203, S.cashPop); drawPop(g, SPR.bin, 465, 262, S.binPop); if (hi(POS.bin)) frame(g, { x: 453, y: 210, w: 24, h: 50 });
 };
 const cupCache = (c, v) => { const k = v.food + '|' + v.sauce; if (c.key !== k) { c.key = k; c.img = cupSprite(v); } return c.img; };
 const spk = (g, x, y) => { M(g, x - 6, y - 4, ['...c.....', '..cc...c.', 'cccc.c..c', 'cccc..c.c', 'cccc..c.c', 'cccc.c..c', '..cc...c.', '...c.....'], { c: P.cream }); if (AUDIO.muted) { L(g, x - 6, y - 5, x + 4, y + 5, P.yellow); L(g, x - 5, y - 5, x + 5, y + 5, P.red); } };
@@ -945,14 +962,28 @@ const dim = g => RW(g, -V.oy - 8, V.h + 16, 'rgba(36,14,34,.66)');
 
 /* ---- screens ---- */
 const sample = { cast: null };
+const NAME = bigText('Cheemky', ['#fffbe8', '#fff0c0', '#ffe08a', '#ffc870', '#ffb070'], '#7a3f5a', '#1a1436');
+const CHEEMKY = { // a quiet page for a very good hamster
+  sky: null, enter() { this.t = 0; AUDIO.playing = false; AUDIO.play('lullaby'); }, back() { AUDIO.playing = true; SM.pop(); }, update(dt) { this.t += dt; },
+  buttons() { return [btn(200, 243, 80, 20, 'BACK', () => this.back(), { c: 'dark' })]; },
+  render(g) {
+    if (!this.sky) { const [c, z] = mk(480, 270); dither(z, 0, 0, 480, 262, ['#141a44', '#28285c', '#4a3a78', '#7c5590', '#c07c98']); E(z, 240, 262, 330, 72, '#24513f'); E(z, 240, 266, 320, 70, '#2f6b4a'); R(z, 0, 250, 480, 20, '#2f6b4a'); for (let i = 0; i < 120; i++) { const x = (i * 71) % 480, y = 206 + (i * 29) % 62; if (y > 196 + ((x - 240) / 320) ** 2 * 60 + 4) R(z, x, y, 1, 3, i % 2 ? '#4c9460' : '#24513f'); } this.sky = c; }
+    RW(g, -V.oy - 8, V.oy + 9, '#141a44'); RW(g, 268, V.oy + 10, '#2f6b4a'); wings(g, this.sky, 0); g.drawImage(this.sky, 0, 0);
+    for (let i = 0; i < 90; i++) { const x = (i * 137) % (V.w + 20) - V.ox - 10, y = (i * 53) % 150 - V.oy; R(g, x, y, 1, 1, Math.sin(clock * 1.5 + i * 2) > -.3 ? '#cfd0ff' : '#6a6ab0'); }
+    const gl = 1 + Math.round(Math.sin(clock * 2)); R(g, 392, 58 - gl - 2, 1, 5 + gl * 2, '#fff6c8'); R(g, 390 - gl, 58, 5 + gl * 2, 1, '#fff6c8'); R(g, 391, 57, 3, 3, '#fff'); // the brightest one
+    for (const [x, h] of [[96, 34], [122, 26], [150, 38], [330, 38], [358, 26], [386, 34]]) { const y = 212 + Math.abs(x - 240) / 16 | 0, o = Math.round(Math.sin(clock * 1.2 + x) * 1.2), X = x + o, Y = y - h; L(g, x, y, X, Y, '#4c9460'); L(g, x + 1, y, X + 1, Y, '#24513f'); R(g, x + 2, y - h / 2, 5, 2, '#4c9460'); for (let a = 0; a < 8; a++) E(g, X + Math.cos(a * TAU / 8) * 6, Y + Math.sin(a * TAU / 8) * 6, 3, 3, a % 2 ? P.yellow : '#ffb93a'); E(g, X, Y, 4, 4, '#5e3426'); R(g, X - 1, Y - 2, 1, 1, '#a0663e'); }
+    T(g, 'Para kay', 240, 28, '#e8d8ff', { a: .5 }); g.drawImage(NAME, 240 - NAME.width / 2 | 0, 40); T(g, 'Sleep well, little one', 240, 90, '#fff0c0', { a: .5 }); drawCheemky(g, 240, 204, 0, 3);
+    for (let i = 0; i < 5; i++) { const t = (this.t * .16 + i / 5) % 1; if (this.t * .16 < i / 5 - .2) continue; g.globalAlpha = Math.sin(t * Math.PI); g.drawImage(SPR.heart, 234 + Math.sin(t * 5 + i * 2) * 34 + (i - 2) * 16 | 0, 176 - t * 84 | 0); g.globalAlpha = 1; }
+  },
+};
 const MENU = {
   enter() { AUDIO.playing = true; AUDIO.fast = false; AUDIO.quiet(); S = null; sample.cast = [makePerson('student', { fem: true, skin: P.skin[0] }), makePerson('baller', { fem: false, num: 8, skin: P.skin[2] }), makePerson('kid', { fem: true, skin: P.skin[1] }), makePerson('tambay', { fem: false, skin: P.skin[1] }), makePerson('local', { fem: true, skin: P.skin[2] })]; },
-  buttons() { const b = [btn(132, 204, 102, 30, 'PLAY', () => { playFull(); G.started = true; store.save(); SM.go(LEVELS); }, { k: 2 }), btn(246, 204, 102, 30, 'ENDLESS', startEndless, { k: 2, c: 'green' }), btn(G.started ? 126 : 190, 243, 100, 19, 'HOW TO PLAY', () => SM.push(HOWTO), { c: 'blue' }), muteBtn(), ...fullBtn()]; if (G.started) b.splice(3, 0, btn(254, 243, 100, 19, 'NEW GAME', () => SM.push(CONFIRM), { c: 'dark' })); return b; },
+  buttons() { const b = [btn(132, 204, 102, 30, 'PLAY', () => { playFull(); G.started = true; store.save(); SM.go(LEVELS); }, { k: 2 }), btn(246, 204, 102, 30, 'ENDLESS', startEndless, { k: 2, c: 'green' }), btn(G.started ? 126 : 190, 243, 100, 19, 'HOW TO PLAY', () => SM.push(HOWTO), { c: 'blue' }), muteBtn(), ...fullBtn()]; if (G.started) b.splice(3, 0, btn(254, 243, 100, 19, 'NEW GAME', () => SM.push(CONFIRM), { c: 'dark' })); b.push(btn(177, 164, 28, 29, 'Para kay Cheemky', () => SM.push(CHEEMKY), { hidden: true }), btn(6, 256, 104, 14, 'Para kay Cheemky', () => SM.push(CHEEMKY), { hidden: true })); return b; },
   update(dt) { if (chance(dt * 9)) FX.steam(rnd(120, 40), 214); if (chance(dt * 9)) FX.steam(rnd(440, 360), 214); },
   render(g) {
     RW(g, 0, 32, here().top); drawBack(g, 30); [52, 146, 240, 334, 428].forEach((x, i) => { const c = sample.cast[i], y = 100 + Math.round(Math.sin(clock * 2.4 + i * 1.7) * 1.2); g.drawImage(c.img, 0, 0, 56, 96, x - 28, y, 56, 96); g.drawImage(c.head, x - 28, y); if (c.acc?.kind === 'towel') g.drawImage(SPR.towel, x - 18, y + 42); drawFace(g, c, x - 28, y + c.oy, i % 2 ? 2 : (clock + i * 2) % 6 < 3 ? 2 : 1, clock + i); });
     RW(g, 190, 5, P.steel); RW(g, 190, 1, P.steelL); RW(g, 194, 1, P.steelM); RW(g, 195, 4, P.woodDD); planks(g, 199);
-    menuCups.forEach(([c, x], i) => g.drawImage(c, x, 206 + (i % 2) * 3)); drawAwning(g); FX.draw(g);
+    menuCups.forEach(([c, x], i) => g.drawImage(c, x, 206 + (i % 2) * 3)); drawCheemky(g, 191, 193, inside({ x: 177, y: 164, w: 28, h: 29 }, hover.x, hover.y) ? .7 - clock % .35 : 0); g.drawImage(SPR.heart, 6, 259); T(g, 'Para kay Cheemky', 21, 262, P.cream, { sh: P.woodDD }); drawAwning(g); FX.draw(g);
     const y = 36 + Math.round(Math.sin(clock * 1.8) * 1.5); g.drawImage(TITLE, 240 - TITLE.width / 2 | 0, y); g.drawImage(TITLE2, 240 - TITLE2.width / 2 | 0, y + 33);
     if (G.started) { R(g, 6, 3, 118, 18, P.ink); T(g, 'Level ' + G.day + '   \u20b1' + G.money, 65, 9, P.yellow, { a: .5 }); }
   },
@@ -1001,7 +1032,7 @@ const SHIFT = {
   buttons: () => [btn(457, 3, 20, 18, 'Pause', () => SM.push(PAUSE), { c: 'dark', icon: pauseI }), muteBtn(), ...fullBtn()],
   update: updateShift, render: drawShift,
   tap(x, y) {
-    if (S.intro > 0) return; for (let i = 0; i < 4; i++) if (inside(POS.tray(i), x, y)) return ACT.tray(i);
+    if (S.intro > 0) return; for (let i = 0; i < 4; i++) if (inside(POS.tray(i), x, y)) return ACT.tray(i); if (inside(POS.ham, x, y)) return ACT.ham();
     let best = -1, bd = 22; S.wok.forEach((w, k) => { if (!w) return; const q = POS.slot(k), d = Math.hypot(q.x - x, (q.y - y) * 1.2); if (d < bd) { bd = d; best = k; } }); if (best >= 0) return ACT.slot(best);
     for (let i = 0; i < 3; i++) if (inside(POS.jar(i), x, y)) return ACT.jar(i); if (inside(POS.tank, x, y)) return ACT.tank();
     for (let i = 0; i < S.cups.length; i++) if (inside(POS.cup(i), x, y)) return ACT.cup(i); for (let i = 0; i < 2; i++) if (inside(POS.glass(i), x, y)) return ACT.glass(i); if (inside(POS.bin, x, y)) return ACT.bin();
@@ -1060,7 +1091,7 @@ addEventListener('pointercancel', () => { touching = false; wantFull = null; });
 const dragEnd = (e, cancel) => { const d = DRAG.on; if (!d || d.id !== e.pointerId) return; DRAG.on = null; if (d.touch) hover.x = hover.y = -1; if (SM.top !== SHIFT || !S) return; if (cancel) { if (d.moved && DRAG.live(d)) DRAG.back(d); } else DRAG.drop(d); };
 screen.addEventListener('pointerup', e => dragEnd(e)); screen.addEventListener('pointercancel', e => dragEnd(e, true));
 screen.addEventListener('pointermove', e => { const d = DRAG.on; if (d && d.id === e.pointerId && SM.top === SHIFT) { [d.x, d.y] = toGame(e); if (Math.hypot(d.x - d.x0, d.y - d.y0) > 6) d.moved = true; if (d.moved) { hover.x = d.x; hover.y = d.y; screen.style.cursor = 'grabbing'; return; } }
-  if (e.pointerType !== 'mouse') return; [hover.x, hover.y] = toGame(e); const top = SM.top, x = hover.x, y = hover.y; let hot = top.buttons().some(b => inside(b, x, y)); if (!hot && top === SHIFT && S.intro <= 0) hot = [0, 1, 2, 3].some(i => inside(POS.tray(i), x, y) || (S.cust[i] && inside(POS.cust(i), x, y))) || [0, 1, 2].some(i => inside(POS.jar(i), x, y)) || inside(POS.tank, x, y) || inside(POS.bin, x, y) || S.cups.some((c, i) => inside(POS.cup(i), x, y)) || S.wok.some((w, i) => w && Math.hypot(POS.slot(i).x - x, POS.slot(i).y - y) < 16); screen.style.cursor = hot ? 'pointer' : 'default'; });
+  if (e.pointerType !== 'mouse') return; [hover.x, hover.y] = toGame(e); const top = SM.top, x = hover.x, y = hover.y; let hot = top.buttons().some(b => inside(b, x, y)); if (!hot && top === SHIFT && S.intro <= 0) hot = [0, 1, 2, 3].some(i => inside(POS.tray(i), x, y) || (S.cust[i] && inside(POS.cust(i), x, y))) || [0, 1, 2].some(i => inside(POS.jar(i), x, y)) || inside(POS.tank, x, y) || inside(POS.ham, x, y) || inside(POS.bin, x, y) || S.cups.some((c, i) => inside(POS.cup(i), x, y)) || S.wok.some((w, i) => w && Math.hypot(POS.slot(i).x - x, POS.slot(i).y - y) < 16); screen.style.cursor = hot ? 'pointer' : 'default'; });
 screen.addEventListener('pointerleave', () => { hover.x = hover.y = -1; });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) { if (e.key === ' ') e.preventDefault(); return; } const k = e.key.toLowerCase(), top = SM.top; AUDIO.init();
@@ -1091,7 +1122,7 @@ const step = dt => { clock += dt; FX.update(dt); if (FX.stop > 0) FX.stop -= dt;
 const render = () => { ctx.setTransform(1, 0, 0, 1, V.ox, V.oy); for (const s of SM.stack) s.render(ctx); SM.top.buttons().forEach((b, i) => drawBtn(ctx, b, i)); };
 const loop = now => { acc += Math.min(.25, (now - last) / 1000) * speed; last = now; const paused = SM.top === PAUSE || SM.stack.includes(SHIFT) && SM.top !== SHIFT; while (acc >= CONFIG.STEP) { if (!paused) step(CONFIG.STEP); acc -= CONFIG.STEP; } AUDIO.update(); render(); requestAnimationFrame(loop); };
 document.body.style.backgroundImage = `url(${SPR.plaid.toDataURL()})`; store.load(); fit(); SM.go(MENU); requestAnimationFrame(loop);
-if (location.hash === '#debug') window.__tusok = { PLACES, DRAG, V, G, EVENTS, QUEUE, makePerson, SM, POS, FX, CONFIG, AUDIO, matches, step, get S() { return S; }, set speed(v) { speed = v; }, get state() { return ['LEVELS', 'MENU', 'HOWTO', 'CONFIRM', 'SHIFT', 'PAUSE', 'SUMMARY', 'SHOP'][[LEVELS, MENU, HOWTO, CONFIRM, SHIFT, PAUSE, SUMMARY, SHOP].indexOf(SM.top)]; } };
+if (location.hash === '#debug') window.__tusok = { CHEEMKY, PLACES, DRAG, V, G, EVENTS, QUEUE, makePerson, SM, POS, FX, CONFIG, AUDIO, matches, step, get S() { return S; }, set speed(v) { speed = v; }, get state() { return ['LEVELS', 'MENU', 'HOWTO', 'CONFIRM', 'SHIFT', 'PAUSE', 'SUMMARY', 'SHOP'][[LEVELS, MENU, HOWTO, CONFIRM, SHIFT, PAUSE, SUMMARY, SHOP].indexOf(SM.top)]; } };
 }
 </script>
 </body>

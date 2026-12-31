@@ -75,3 +75,7 @@ Everything is in one `index.html`, written in plain HTML, CSS and JavaScript wit
 Numbers for difficulty, prices and timing are in the `CONFIG` block at the top of the script.
 
 Development followed guides from [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills).
+
+## Para kay Cheemky
+
+The little hamster on the cart is Cheemky. He is there in every level. Sleep well, little one.
